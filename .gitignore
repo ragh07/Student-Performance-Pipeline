@@ -1,0 +1,30 @@
+
+# Python environments
+.venv/
+.venv-1/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Raw and generated datasets
+data/
+
+# Pipeline logs
+logs/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated files
+.DS_Store
