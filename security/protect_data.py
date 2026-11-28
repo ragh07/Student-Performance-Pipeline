@@ -38,7 +38,6 @@ safe_columns = [
     "record_id",
     "subject",
     "school",
-    "age",
     "studytime",
     "failures",
     "absences",

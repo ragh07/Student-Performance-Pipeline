@@ -16,7 +16,8 @@ LOG_DIR.mkdir(exist_ok=True)
 logging.basicConfig(
     filename=LOG_DIR / "pipeline.log",
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    encoding="utf-8"
 )
 
 # Pipeline execution order
@@ -30,6 +31,7 @@ pipeline_steps = [
     ("Create Data Warehouse", "database/create_warehouse.py")
 ]
 
+
 def run_pipeline():
     start_time = datetime.now()
 
@@ -39,27 +41,92 @@ def run_pipeline():
     for step_name, script_path in pipeline_steps:
         print(f"Running: {step_name}")
 
+        script = BASE_DIR / script_path
+
+        if not script.is_file():
+            message = f"Script not found: {script_path}"
+            logging.error("%s - %s", step_name, message)
+            print(f"ERROR: {message}")
+            return 1
+
         try:
-            subprocess.run(
-                [sys.executable, str(BASE_DIR / script_path)],
+            result = subprocess.run(
+                [sys.executable, str(script)],
                 cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
                 check=True
             )
 
-            logging.info("%s completed successfully", step_name)
+            # Display normal output
+            if result.stdout:
+                print(result.stdout, end="")
+
+            # Log warnings and diagnostic output
+            if result.stderr:
+                logging.warning(
+                    "%s stderr:\n%s",
+                    step_name,
+                    result.stderr
+                )
+                print(result.stderr, file=sys.stderr, end="")
+
+            logging.info(
+                "%s completed successfully",
+                step_name
+            )
+
             print(f"Completed: {step_name}\n")
 
-        except subprocess.CalledProcessError:
-            logging.exception("%s failed", step_name)
+        except subprocess.CalledProcessError as error:
+            logging.error(
+                "Pipeline failed at: %s (exit code: %s)",
+                step_name,
+                error.returncode
+            )
+
+            if error.stdout:
+                logging.error(
+                    "Output before failure:\n%s",
+                    error.stdout
+                )
+                print(error.stdout, end="")
+
+            if error.stderr:
+                logging.error(
+                    "Error details:\n%s",
+                    error.stderr
+                )
+                print(
+                    error.stderr,
+                    file=sys.stderr,
+                    end=""
+                )
+
             print(f"Pipeline stopped at: {step_name}")
-            sys.exit(1)
+            return 1
+
+        except OSError:
+            logging.exception(
+                "Unable to execute: %s",
+                step_name
+            )
+            print(f"Unable to execute: {step_name}")
+            return 1
 
     duration = (datetime.now() - start_time).total_seconds()
 
-    logging.info("Pipeline completed in %.2f seconds", duration)
+    logging.info(
+        "Pipeline completed in %.2f seconds",
+        duration
+    )
 
     print("Pipeline completed successfully!")
     print(f"Execution time: {duration:.2f} seconds")
 
+    return 0
+
+
 if __name__ == "__main__":
-    run_pipeline()
+    sys.exit(run_pipeline())
+

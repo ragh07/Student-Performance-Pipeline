@@ -3,7 +3,7 @@ import json
 import sqlite3
 import pandas as pd
 from pathlib import Path
-
+from clean_data import clean_academic_data
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "database" / "students.db"
@@ -37,10 +37,11 @@ required = {"record_id", "subject", "G1", "G2", "G3", "absences"}
 if not required.issubset(students.columns):
     raise ValueError("Missing required academic columns")
 
-# 5. Remove duplicates and invalid grades
-students = students.drop_duplicates(subset=["record_id"])
-students = students.dropna(subset=["record_id", "G3"])
-students = students[students["G3"].between(0, 20)].copy()
+# 5. Clean and validate academic records
+students = clean_academic_data(students)
+
+print("Academic data cleaning completed!")
+print("Clean records:", len(students))
 
 # 6. Clean and summarize events
 events = events.drop_duplicates(subset=["event_id"])
