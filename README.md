@@ -1,4 +1,4 @@
-# 🎓 Student Performance Data Pipeline
+# Student Performance Data Pipeline
 
 ## 1. Project Overview
 
